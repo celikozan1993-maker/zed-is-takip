@@ -1,0 +1,173 @@
+<title>ZED iş takip</title>
+<meta name="claude:search" content="Tabela, kutu harf ve lightbox üretim atölyesi için iş takip paneli demosu. Siparişten tasarıma, müşteri okeyine, üretime, montaja ve teslime kadar her işin durumunu rol bazlı (yönetici, üretim, montaj) işaretler. Montajda fotoğraf yüklenir. Örnek verilerle çalışır.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Manrope:wght@400;500;700&display=swap">
+<style>
+/* Düzen: sol üstte marka şeridi, altında rol seçici, aşama çipleri ve iş kartları; ZED kırmızısı tek vurgu. */
+:root{--bg:#FBF8F2;--fg:#292724;--muted:#6f6a62;--card:#FFFFFF;--line:#E6DFD2;--red:#ED1C24;--red-ink:#FFFFFF;--ok:#1f7a45;--warn:#b26a00;--chip:#F1EBDD;
+--head:'Barlow Condensed','Arial Narrow',sans-serif;--body:'Manrope',ui-sans-serif,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161310;--fg:#F3EFE8;--muted:#a69f94;--card:#211D17;--line:#37312A;--red:#FF4B52;--red-ink:#1a0a0b;--ok:#55c488;--warn:#e0a24a;--chip:#2b2620;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161310;--fg:#F3EFE8;--muted:#a69f94;--card:#211D17;--line:#37312A;--red:#FF4B52;--red-ink:#1a0a0b;--ok:#55c488;--warn:#e0a24a;--chip:#2b2620;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45;padding-block:0 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:880px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:18px 10px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand b{font-family:var(--head);font-weight:700;font-size:34px;letter-spacing:.02em;color:var(--red);line-height:1}
+.brand span{font-family:var(--head);font-weight:600;font-size:18px;letter-spacing:.14em;text-transform:uppercase}
+.demo{font-size:12px;border:1px solid var(--line);background:var(--chip);padding:3px 8px;color:var(--muted)}
+.roles{display:flex;gap:0;border:1px solid var(--line);background:var(--card);width:100%;max-width:520px}
+.roles button{flex:1;min-width:0;border:0;background:transparent;color:var(--fg);font:600 14px var(--body);padding:11px 8px;cursor:pointer;border-right:1px solid var(--line)}
+.roles button:last-child{border-right:0}
+.roles button small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+.roles button[aria-pressed="true"]{background:var(--red);color:var(--red-ink)}
+.roles button[aria-pressed="true"] small{color:inherit;opacity:.85}
+h2{font-family:var(--head);font-weight:700;font-size:26px;letter-spacing:.03em;text-transform:uppercase;margin:22px 0 8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--chip);color:var(--fg);font:600 13px var(--body);padding:7px 11px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.chip i{font-style:normal;color:var(--muted);margin-left:4px;font-weight:500}
+.chip[aria-pressed="true"] i{color:inherit;opacity:.7}
+.list{display:grid;gap:12px;margin-top:14px}
+.job{background:var(--card);border:1px solid var(--line);padding:14px;display:grid;gap:10px;min-width:0}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.job h3{margin:0;font-family:var(--head);font-weight:600;font-size:22px;letter-spacing:.02em;line-height:1.1;overflow-wrap:anywhere}
+.cust{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.stage{font:700 12px var(--body);letter-spacing:.04em;text-transform:uppercase;padding:4px 8px;background:var(--red);color:var(--red-ink);white-space:nowrap}
+.stage.done{background:var(--ok);color:#fff}
+.bar{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+.bar i{height:5px;background:var(--line)}
+.bar i.on{background:var(--red)}
+.bar.d i.on{background:var(--ok)}
+.meta{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.meta b{color:var(--fg);font-weight:600}
+.late{color:var(--red);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button.act{border:0;background:var(--red);color:var(--red-ink);font:700 14px var(--body);padding:11px 14px;cursor:pointer;min-height:44px}
+button.act[disabled]{opacity:.4;cursor:not-allowed}
+button.sec{border:1px solid var(--line);background:transparent;color:var(--fg);font:600 13px var(--body);padding:9px 12px;cursor:pointer;min-height:40px}
+input,textarea,select{font:400 15px var(--body);color:var(--fg);background:var(--bg);border:1px solid var(--line);padding:10px;min-width:0;width:100%;border-radius:0}
+label{display:grid;gap:4px;font-size:12px;color:var(--muted);font-weight:600}
+.photos{display:flex;gap:8px;flex-wrap:wrap}
+.photos img{width:88px;height:88px;object-fit:cover;border:1px solid var(--line)}
+.mock{width:100%;max-width:240px;aspect-ratio:3/2;border:1px dashed var(--line);display:grid;place-items:center;color:var(--muted);font-size:12px;overflow:hidden}
+.mock img{width:100%;height:100%;object-fit:cover}
+details{border-top:1px solid var(--line);padding-top:8px}
+summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)}
+.hist{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:3px;font-size:12px;color:var(--muted)}
+.new{background:var(--card);border:1px solid var(--line);padding:14px;margin-top:14px}
+.new form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.new form .full{grid-column:1/-1}
+.empty{border:1px dashed var(--line);padding:28px;text-align:center;color:var(--muted);margin-top:14px}
+.note{font-size:12px;color:var(--muted);margin-top:22px}
+@media (max-width:520px){.new form{grid-template-columns:1fr}.brand b{font-size:30px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="brand"><b>ZED</b><span>İş takip</span></div>
+    <span class="demo">Demo · örnek veriler</span>
+  </header>
+  <div class="roles" id="roles" role="group" aria-label="Kullanıcı rolü"></div>
+  <p class="note" id="rolenote" style="margin-top:8px"></p>
+  <h2 id="ttl">İşler</h2>
+  <div class="chips" id="chips"></div>
+  <div id="newbox"></div>
+  <div class="list" id="list"></div>
+  <p class="note">Demo: fotoğraflar ve mockup dosyaları yalnız bu açık sayfada tutulur, işler bu tarayıcıda saklanır. Gerçek sistemde dosyalar sunucuda, kullanıcılar giriş yaparak çalışır. Okey maili elle girilir.</p>
+</div>
+
+<script>
+const STAGES=['Sipariş','Tasarım','Okey alındı','Üretimde','Montaja hazır','Teslim edildi'];
+const ROLES={yon:{ad:'Oğuzhan',rol:'Yönetici',gor:[0,1,2,3,4,5]},uret:{ad:'Murat',rol:'Üretim',gor:[2,3]},mont:{ad:'Montaj ekibi',rol:'Montaj',gor:[4,5]}};
+const NOTE={yon:'Yönetici: tüm işleri görür, aşamaları ilerletir, yeni iş açar.',uret:'Üretim: yalnız okeyi alınmış işleri görür. "Teslim aldım" ve "Üretim hazır" işaretler.',mont:'Montaj: yalnız montaja hazır ve teslim edilen işleri görür. Fotoğraf yükleyip teslimi işaretler.'};
+const KEY='zed-is-takip-demo-v1';
+let role='yon',filter=-1;const photos={},mockups={};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const iso=d=>d.toISOString().slice(0,10);
+const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+const fmt=s=>{const [y,m,d]=s.split('-');return d+'.'+m+'.'+y};
+const now=()=>new Date().toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function seed(){const L=(k,a)=>[{t:'—',kim:'Örnek',a:STAGES[k]}];
+ return [
+ {id:1,musteri:'Örnek Market',is:'Işıklı kutu harf, cephe',adres:'Bağcılar, İstanbul',olcu:'3 m × 0,6 m',teslim:plus(3),st:4,okey:'Mail 18.12, info kutusu',log:L(4)},
+ {id:2,musteri:'Demo Eczane',is:'Çift yüz lightbox',adres:'Kadıköy, İstanbul',olcu:'1,2 m × 0,8 m',teslim:plus(5),st:3,okey:'Mail 19.12',log:L(3)},
+ {id:3,musteri:'Örnek Kafe',is:'Neon görünümlü iç tabela',adres:'Beşiktaş, İstanbul',olcu:'2 m × 0,5 m',teslim:plus(-1),st:2,okey:'Mail 20.12',log:L(2)},
+ {id:4,musteri:'Demo Giyim',is:'Mağaza cephe kaplama + harf',adres:'Ataşehir, İstanbul',olcu:'5 m × 1 m',teslim:plus(9),st:1,okey:'',log:L(1)},
+ {id:5,musteri:'Örnek Otomotiv',is:'Totem tabela',adres:'Gebze, Kocaeli',olcu:'4,5 m yükseklik',teslim:plus(14),st:0,okey:'',log:L(0)},
+ {id:6,musteri:'Demo Restoran',is:'Pleksi yönlendirme levhaları (12 adet)',adres:'Şişli, İstanbul',olcu:'Çeşitli',teslim:plus(-6),st:5,okey:'Mail 10.12',log:L(5)}];}
+function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}return null}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(jobs))}catch(e){}}
+let jobs=load()||seed();
+const visible=()=>jobs.filter(j=>ROLES[role].gor.includes(j.st));
+function move(id,to,extra){const j=jobs.find(x=>x.id===id);if(!j)return;j.st=to;if(extra!==undefined&&to===2)j.okey=extra;j.log.push({t:now(),kim:ROLES[role].ad,a:STAGES[to]});save();render()}
+function actions(j){
+ const id=j.id;let h='';
+ if(role==='yon'){
+  if(j.st===1)h+=`<label style="flex:1 1 220px">Okey notu (mail tarihi)<input id="ok${id}" placeholder="örn. Mail 22.12, info kutusu" value="${esc(j.okey)}"></label><button class="act" data-a="okey" data-id="${id}">Okey alındı olarak kaydet</button>`;
+  else if(j.st<5)h+=`<button class="act" data-a="next" data-id="${id}">${esc(STAGES[j.st+1])} aşamasına geç</button>`;
+  if(j.st>0)h+=`<button class="sec" data-a="prev" data-id="${id}">Bir geri al</button>`;
+  if(j.st<=1)h+=`<label style="flex:1 1 100%">Mockup ekle<input type="file" accept="image/*" data-a="mock" data-id="${id}"></label>`;
+ }
+ if(role==='uret'){
+  if(j.st===2)h+=`<button class="act" data-a="next" data-id="${id}">Teslim aldım</button>`;
+  if(j.st===3)h+=`<button class="act" data-a="next" data-id="${id}">Üretim hazır, montaja ver</button>`;
+ }
+ if(role==='mont'&&j.st===4){
+  const n=(photos[id]||[]).length;
+  h+=`<label style="flex:1 1 100%">Montaj fotoğrafı (zorunlu)<input type="file" accept="image/*" data-a="photo" data-id="${id}"></label><button class="act" data-a="next" data-id="${id}" ${n?'':'disabled'}>Teslim edildi</button>`;
+ }
+ return h?`<div class="row">${h}</div>`:'';
+}
+function card(j){
+ const done=j.st===5,late=!done&&j.teslim<iso(new Date());
+ const bar=STAGES.map((_,i)=>`<i class="${i<=j.st?'on':''}"></i>`).join('');
+ const ph=(photos[j.id]||[]).map(s=>`<img src="${s}" alt="Montaj fotoğrafı">`).join('');
+ const mk=mockups[j.id]?`<div class="mock"><img src="${mockups[j.id]}" alt="Mockup"></div>`:`<div class="mock">Mockup yüklenmedi</div>`;
+ return `<article class="job"><div class="top"><div><h3>${esc(j.is)}</h3><div class="cust">${esc(j.musteri)} · ${esc(j.adres)}</div></div><span class="stage ${done?'done':''}">${esc(STAGES[j.st])}</span></div>
+ <div class="bar ${done?'d':''}" aria-hidden="true">${bar}</div>
+ <div class="meta"><span>Ölçü: <b>${esc(j.olcu)}</b></span><span>Teslim: <b class="${late?'late':''}">${fmt(j.teslim)}${late?' (gecikti)':''}</b></span>${j.okey?`<span>Okey: <b>${esc(j.okey)}</b></span>`:''}</div>
+ ${j.st<=2||mockups[j.id]?mk:''}
+ ${ph?`<div class="photos">${ph}</div>`:''}
+ ${actions(j)}
+ <details><summary>Geçmiş (${j.log.length})</summary><ul class="hist">${j.log.slice().reverse().map(l=>`<li>${esc(l.t)} · ${esc(l.kim)} · ${esc(l.a)}</li>`).join('')}</ul></details></article>`;
+}
+function render(){
+ document.getElementById('roles').innerHTML=Object.keys(ROLES).map(k=>`<button type="button" data-role="${k}" aria-pressed="${k===role}">${esc(ROLES[k].ad)}<small>${esc(ROLES[k].rol)}</small></button>`).join('');
+ document.getElementById('rolenote').textContent=NOTE[role];
+ const v=visible();
+ const cnt=i=>v.filter(j=>j.st===i).length;
+ const stages=ROLES[role].gor;
+ if(filter!==-1&&!stages.includes(filter))filter=-1;
+ document.getElementById('chips').innerHTML=`<button class="chip" type="button" data-f="-1" aria-pressed="${filter===-1}">Hepsi<i>${v.length}</i></button>`+stages.map(i=>`<button class="chip" type="button" data-f="${i}" aria-pressed="${filter===i}">${esc(STAGES[i])}<i>${cnt(i)}</i></button>`).join('');
+ document.getElementById('newbox').innerHTML=role==='yon'?`<details class="new"><summary style="font-size:14px;color:var(--fg)">+ Yeni iş</summary><form id="nf"><label>Müşteri<input id="n_m" required></label><label>İş adı<input id="n_i" required></label><label>Adres<input id="n_a"></label><label>Ölçü<input id="n_o"></label><label>Teslim tarihi<input id="n_t" type="date" required value="${plus(10)}"></label><div class="full"><button class="act" type="submit">İşi ekle (Sipariş)</button></div></form></details>`:'';
+ const show=v.filter(j=>filter===-1||j.st===filter).sort((a,b)=>(a.st===5)-(b.st===5)||a.teslim.localeCompare(b.teslim));
+ document.getElementById('list').innerHTML=show.length?show.map(card).join(''):`<div class="empty">Bu rol ve aşama için gösterilecek iş yok.</div>`;
+}
+document.addEventListener('click',e=>{
+ const r=e.target.closest('[data-role]');if(r){role=r.dataset.role;filter=-1;render();return}
+ const f=e.target.closest('[data-f]');if(f){filter=+f.dataset.f;render();return}
+ const b=e.target.closest('[data-a]');if(!b||b.tagName!=='BUTTON')return;
+ const id=+b.dataset.id,j=jobs.find(x=>x.id===id);if(!j)return;
+ if(b.dataset.a==='next')move(id,j.st+1);
+ if(b.dataset.a==='prev')move(id,j.st-1);
+ if(b.dataset.a==='okey'){const el=document.getElementById('ok'+id);move(id,2,el?el.value.trim():'')}
+});
+document.addEventListener('change',e=>{
+ const t=e.target;if(t.type!=='file'||!t.files[0])return;
+ const id=+t.dataset.id,rd=new FileReader();
+ rd.onload=()=>{if(t.dataset.a==='photo'){(photos[id]=photos[id]||[]).push(rd.result)}else{mockups[id]=rd.result}render()};
+ rd.readAsDataURL(t.files[0]);
+});
+document.addEventListener('submit',e=>{
+ if(e.target.id!=='nf')return;e.preventDefault();
+ const v=i=>document.getElementById(i).value.trim();
+ const id=Math.max(0,...jobs.map(j=>j.id))+1;
+ jobs.push({id,musteri:v('n_m'),is:v('n_i'),adres:v('n_a'),olcu:v('n_o')||'—',teslim:v('n_t'),st:0,okey:'',log:[{t:now(),kim:ROLES[role].ad,a:STAGES[0]}]});
+ save();filter=-1;render();
+});
+render();
+</script>
