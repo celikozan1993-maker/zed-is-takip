@@ -1,20 +1,45 @@
 # ZED iş takip
 
-ZED Reklam (tabela, kutu harf, lightbox üretimi) için sipariş → tasarım → müşteri okeyi → üretim → montaj → teslim takip paneli.
+ZED Reklam için **üretim takip** paneli: siparişten teslime iş akışı (Sipariş → Tasarım → Okey alındı → Üretimde → Montaja hazır → Teslim edildi). Fiyat ya da teklif tutulmaz.
 
-## Durum
-Demo aşaması. `demo/index.html` tek dosyalık, örnek verili, telefona uygun bir gösterimdir. Gerçek müşteri verisi yoktur.
+Bu depo bağımsızdır; başka bir şirketin kodu ya da verisi içermez.
 
-## Kapsam (v1 taslağı)
-- Giriş ve roller: yönetici, üretim, montaj
-- İş kartı ve durum akışı, kim/ne zaman geçmişi
-- Montajda fotoğraf yükleme
-- Okey maili elle girilir (otomatik mail okuma yok)
+## Özellikler
 
-## Kapsam dışı (sonra)
-Müşteri portalı, otomatik mail okuma, cari, fatura, satış, raporlama.
+- **Kullanıcı girişi:** kullanıcı adı + parola. Kayıt olan hesap, yönetici onaylayana kadar giremez.
+- **Roller** (yönetici onay sırasında verir, sonra değiştirebilir):
+  - **Yönetici:** her şey; kullanıcıları onaylar, rol verir, parola sıfırlar, iş siler.
+  - **İdari personel:** iş açar, tasarım (fotoğraf/PDF) yükler, okey girer, aşamaları ilerletir.
+  - **Üretim personeli:** yalnız **Üretimde, Montaja hazır, Teslim edildi** aşamalarını görür. Sipariş, tasarım ve okey aşamaları, müşteri iletişimi ve o aşamaların geçmişi kendisine **sunucudan hiç gönderilmez**. İş, mockup yüklenip üretime verilince düşer.
+- Ana sayfada sayaçlar (aktif, geciken, bu hafta teslim, montaja hazır, teslim edilen) tıklanınca listeyi süzer.
+- Pano, liste ve takvim görünümü; telefonda kullanılır.
+- Yeni iş 4 adımda açılır (müşteri, iş bilgisi, teslim, özet); iş türüne göre kontrol listesi gelir, maddeler eklenebilir (örn. folyo, paslanmaz).
+- Tasarım için fotoğraf ya da PDF, montaj için fotoğraf; **fotoğrafsız teslim edilemez**. Geciken işe neden yazılır.
 
-## Notlar
-- Bu depo bağımsızdır; başka bir şirketin kodu ya da verisi içermez.
-- Sırlar (anahtar, şifre) depoya girmez.
-- İleride ZED'in kendi deposuna ve bulutuna taşınacak.
+## Çalıştırma
+
+Node 22.13 veya üstü gerekir; paket yüklemesi yoktur (yerleşik SQLite).
+
+```bash
+node scripts/create-admin.js oguzhan "Oğuzhan Soyadı"   # parola sorulur, ekranda görünmez
+npm start                                                  # http://127.0.0.1:3400
+npm test
+```
+
+Ortam değişkenleri: `PORT` (3400), `HOST` (127.0.0.1), `ZED_DATA` (veri klasörü, varsayılan `data/`), `ZED_SECURE=1` (HTTPS arkasında çerezi `Secure` yapar).
+
+Sunucu varsayılan olarak yalnız 127.0.0.1'i dinler; internete bir ters vekil (nginx/Caddy, HTTPS) arkasından açılır. `HOST` değiştirilmez.
+
+## Güvenlik
+
+- Parolalar scrypt ile saklanır; oturum çerezi `HttpOnly`, `SameSite=Lax`; değiştiren isteklerde `X-ZED` başlığı şart.
+- Girişte ve kayıtta hız sınırı vardır. Parola değişince ya da hesap kapatılınca açık oturumlar düşer.
+- Yüklenen dosyanın türü içeriğinden doğrulanır (JPEG, PNG, WebP, PDF; en çok 8 MB), kendi kutusunda (sandbox) sunulur.
+- Görünürlük kuralları sunucuda uygulanır; arayüz yalnız gelen veriyi çizer. Testler: `test/app.test.js`.
+- `data/` (veritabanı, yüklenen dosyalar) depoya girmez. Parola ve gizli anahtarlar koda yazılmaz.
+
+## Sonraki adımlar
+
+Canlıya alma (sunucu, alan adı, HTTPS, yedek), ZED'in kendi bulutuna taşıma, kendi cari/fatura/satış verisi eklendiğinde ayrı modüller.
+
+`demo/index.html`: giriş gerektirmeyen, örnek arayüz demosu (verileri yalnız tarayıcıda tutar).

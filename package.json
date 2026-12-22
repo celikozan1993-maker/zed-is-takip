@@ -1,0 +1,13 @@
+{
+  "name": "zed-is-takip",
+  "version": "0.2.0",
+  "private": true,
+  "description": "ZED Reklam iş takip paneli: kullanıcı girişi, admin onayı, rol bazlı iş takibi.",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test --no-warnings test/*.test.js",
+    "admin": "node scripts/create-admin.js"
+  }
+}
