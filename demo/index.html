@@ -90,6 +90,19 @@ label.chk{display:flex;font-size:15px;color:var(--fg);font-weight:500;letter-spa
 .form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .form .full{grid-column:1/-1}
 .note{font-size:12px;color:var(--muted);margin-top:22px}
+.wzbar{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.wzbar div{font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);border-top:5px solid var(--line);padding-top:5px;line-height:1.15}
+.wzbar div.on{border-top-color:var(--red);color:var(--fg)}
+.err{background:var(--red-soft);border:1px solid var(--red);color:var(--red);font-weight:700;padding:10px;font-size:14px}
+.kal{display:grid;grid-template-columns:minmax(0,1fr) 64px 96px 40px;gap:6px;align-items:end}
+.kal button{border:1px solid var(--line);background:var(--card);height:42px;cursor:pointer;font-size:18px}
+.tot{display:grid;gap:4px;justify-items:end;font-size:14px;border-top:2px solid var(--line);padding-top:8px}
+.tot b{font-family:var(--head);font-size:26px;letter-spacing:.03em}
+.sum{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 12px;font-size:14px}
+.sum dt{color:var(--muted);font-weight:700}.sum dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.tgl{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--fg);font-weight:500;cursor:pointer;letter-spacing:0}
+.tgl input{width:22px;height:22px;accent-color:var(--red);flex:none}
+.wzn{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
 .demo{font-size:12px;border:1px solid var(--line);background:var(--chip);padding:4px 8px;color:var(--muted)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 @media (max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:last-child{grid-column:1/-1}.board{grid-template-columns:repeat(6,minmax(78%,1fr))}.day{grid-template-columns:1fr;gap:6px}.logo img{height:38px}.logo span{font-size:15px;padding-left:10px}.search{max-width:none;order:3;flex-basis:100%}.sheet{width:100%;border-left:0}}
@@ -179,6 +192,13 @@ function cal(){
 const viewHtml=()=>tab==='pano'?board():tab==='liste'?list():cal();
 function render(){kpis();tabsR();document.getElementById('view').innerHTML=viewHtml();if(openId)drawer()}
 
+function extra(j){
+ let h='';
+ if(j.yetkili||j.telefon)h+=`<div class="box"><h5>Müşteri</h5><div class="info"><div>Yetkili<b>${esc(j.yetkili||'—')}</b></div><div>Telefon<b>${esc(j.telefon||'—')}</b></div></div></div>`;
+ if(j.teklif)h+=`<div class="box"><h5>Teklif · ${esc(j.teklif.durum)}</h5>${j.teklif.kalem.map(k=>`<div class="row" style="justify-content:space-between;font-size:14px"><span>${esc(k.t)} × ${k.n}</span><b>${tl(k.n*k.f)} ₺</b></div>`).join('')}<div class="tot"><span>Genel toplam (KDV dahil) <b>${tl(j.teklif.genel)}</b> ₺</span></div></div>`;
+ if(j.montaj!==undefined)h+=`<div class="box"><h5>Montaj</h5><div class="sub">${j.montaj?'Montaj gerekli':'Montaj gerekmiyor'}${j.vinc?' · vinç / iskele':''}${j.oncelik==='Acil'?' · ACİL':''}</div></div>`;
+ return h;
+}
 function drawer(){
  const j=find(openId);if(!j){closeSheet();return}
  const done=j.st===5,ph=photos[j.id]||[],nPh=ph.length;
@@ -195,6 +215,7 @@ function drawer(){
  <div class="stp ${done?'d':''}">${STAGES.map((s,i)=>`<div class="${i<=j.st?'on':''}">${esc(s)}</div>`).join('')}</div>
  <div class="box">${act}</div>
  <div class="box"><h5>İş bilgisi</h5><div class="info"><div>Ölçü<b>${esc(j.olcu)}</b></div><div>Adet<b>${esc(j.adet)}</b></div><div>Teslim<b style="${isLate(j)?'color:var(--red)':''}">${fmt(j.teslim)}${isLate(j)?' (gecikti)':''}</b></div><div>Okey<b>${esc(j.okey||'Henüz yok')}</b></div></div></div>
+${extra(j)}
  <div class="box"><h5>Üretim kontrol listesi (${j.check.filter(c=>c.ok).length}/${j.check.length})</h5><div>${chk}</div></div>
  <div class="box"><h5>Notlar</h5><textarea id="nt" placeholder="İş notu">${esc(j.not)}</textarea></div>
  <div class="box"><h5>Mockup ve fotoğraflar</h5>${mock}<label>Mockup ekle<input type="file" accept="image/*" data-up="mock"></label>${nPh?`<div class="photos">${ph.map(s=>`<img src="${s}" alt="Montaj fotoğrafı">`).join('')}</div>`:''}</div>
@@ -202,26 +223,90 @@ function drawer(){
  <div class="row">${j.st>0?'<button class="btn ghost sm" type="button" data-act="prev">Bir aşama geri al</button>':''}<button class="btn ghost sm" type="button" data-act="del">İşi sil</button></div>`;
 }
 function openSheet(id){openId=id;document.getElementById('veil').hidden=false;drawer()}
-function closeSheet(){openId=null;document.getElementById('veil').hidden=true;document.getElementById('sheet').innerHTML=''}
-function newForm(){
- openId=null;document.getElementById('veil').hidden=false;
- document.getElementById('sheet').innerHTML=`<div class="sh"><div><h2>Yeni iş</h2><div class="sub">Sipariş aşamasında açılır.</div></div><button class="x" type="button" data-close="1" aria-label="Kapat">×</button></div>
- <form id="nf" class="box"><div class="form">
- <label class="full">Müşteri<input id="n_m" type="text" required></label>
- <label class="full">İş adı<input id="n_i" type="text" required placeholder="örn. Cephe ışıklı kutu harf"></label>
- <label>İş türü<select id="n_t">${Object.keys(TPL).map(k=>`<option>${k}</option>`).join('')}</select></label>
- <label>Adet<input id="n_n" type="number" min="1" value="1"></label>
- <label>Ölçü<input id="n_o" type="text" placeholder="örn. 3 m × 0,6 m"></label>
- <label>Teslim tarihi<input id="n_d" type="date" required value="${plus(10)}"></label>
- <label class="full">Adres<input id="n_a" type="text"></label>
- <div class="full row"><button class="btn" type="submit">İşi ekle</button></div></div></form>`;
+function closeSheet(){wz=null;openId=null;document.getElementById('veil').hidden=true;document.getElementById('sheet').innerHTML=''}
+let wz=null;
+const WZ=['Müşteri','İş bilgisi','Teklif','Teslim','Özet'];
+const tl=n=>(+n||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
+function wzNew(){wz={step:0,err:'',d:{musteri:'',yetkili:'',telefon:'',is:'',tur:'Kutu harf',adet:1,olcu:'',adres:'',kalem:[{t:'',n:1,f:''}],tdurum:'Hazırlanıyor',teklifYok:false,teslim:plus(10),montaj:true,vinc:false,oncelik:'Normal',not:''}}}
+const wzTot=()=>{const t=wz.d.teklifYok?0:wz.d.kalem.reduce((a,k)=>a+(+k.n||0)*(+k.f||0),0);return{t,k:t*0.2,g:t*1.2}};
+function wzBody(){
+ const d=wz.d,sp=wz.step;
+ if(sp===0){const ms=[...new Set(jobs.map(j=>j.musteri))];
+  return `<label>Müşteri (var olanı seç ya da yeni yaz)<input id="w_musteri" type="text" list="mlist" value="${esc(d.musteri)}" autocomplete="off"></label><datalist id="mlist">${ms.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
+  <div class="form"><label>Yetkili kişi<input id="w_yetkili" type="text" value="${esc(d.yetkili)}"></label><label>Telefon<input id="w_telefon" type="text" inputmode="tel" value="${esc(d.telefon)}"></label></div>
+  <div class="sub">Kayıtlı bir müşteri seçersen yetkili ve telefon otomatik gelir.</div>`}
+ if(sp===1)return `<label>İş adı<input id="w_is" type="text" placeholder="örn. Cephe ışıklı kutu harf" value="${esc(d.is)}"></label>
+  <div class="form"><label>İş türü<select id="w_tur">${Object.keys(TPL).map(k=>`<option ${k===d.tur?'selected':''}>${k}</option>`).join('')}</select></label><label>Adet<input id="w_adet" type="number" min="1" value="${esc(d.adet)}"></label>
+  <label class="full">Ölçü<input id="w_olcu" type="text" placeholder="örn. 3 m × 0,6 m" value="${esc(d.olcu)}"></label><label class="full">Montaj adresi<input id="w_adres" type="text" value="${esc(d.adres)}"></label></div>`;
+ if(sp===2){const t=wzTot();
+  return `<label class="tgl"><input id="w_tyok" type="checkbox" ${d.teklifYok?'checked':''}> Teklif sonra hazırlanacak, şimdilik atla</label>`+(d.teklifYok?'':`
+  <div>${d.kalem.map((k,i)=>`<div class="kal" style="margin-bottom:8px"><label>Kalem<input type="text" data-k="t" data-i="${i}" value="${esc(k.t)}" placeholder="örn. Kutu harf, paslanmaz"></label><label>Adet<input type="number" min="1" data-k="n" data-i="${i}" value="${esc(k.n)}"></label><label>Birim ₺<input type="number" min="0" data-k="f" data-i="${i}" value="${esc(k.f)}"></label><button type="button" data-wz="del" data-i="${i}" aria-label="Kalemi sil">×</button></div>`).join('')}</div>
+  <div class="row"><button class="btn ghost sm" type="button" data-wz="add">+ Kalem ekle</button></div>
+  <div class="tot"><span>Ara toplam <b id="t_a">${tl(t.t)}</b> ₺</span><span>KDV %20 <b id="t_k">${tl(t.k)}</b> ₺</span><span>Genel toplam <b id="t_g">${tl(t.g)}</b> ₺</span></div>
+  <label>Teklif durumu<select id="w_td">${['Hazırlanıyor','Gönderildi','Onaylandı'].map(x=>`<option ${x===d.tdurum?'selected':''}>${x}</option>`).join('')}</select></label>`)}
+ if(sp===3)return `<div class="form"><label>Teslim tarihi<input id="w_teslim" type="date" value="${esc(d.teslim)}"></label><label>Öncelik<select id="w_onc">${['Normal','Acil'].map(x=>`<option ${x===d.oncelik?'selected':''}>${x}</option>`).join('')}</select></label></div>
+  <label class="tgl"><input id="w_mon" type="checkbox" ${d.montaj?'checked':''}> Montaj gerekli</label>
+  <label class="tgl"><input id="w_vinc" type="checkbox" ${d.vinc?'checked':''}> Vinç veya iskele gerekli</label>
+  <label>Not<textarea id="w_not" placeholder="Keşif notu, müşteri isteği, özel durum">${esc(d.not)}</textarea></label>`;
+ const t=wzTot();
+ return `<dl class="sum"><dt>Müşteri</dt><dd>${esc(d.musteri)}${d.yetkili?' · '+esc(d.yetkili):''}${d.telefon?' · '+esc(d.telefon):''}</dd>
+ <dt>İş</dt><dd>${esc(d.is)} (${esc(d.tur)})</dd><dt>Adet ve ölçü</dt><dd>${esc(d.adet)} adet · ${esc(d.olcu||'—')}</dd><dt>Adres</dt><dd>${esc(d.adres||'—')}</dd>
+ <dt>Teklif</dt><dd>${d.teklifYok?'Sonra hazırlanacak':d.kalem.filter(k=>k.t).length+' kalem · '+tl(t.g)+' ₺ (KDV dahil) · '+esc(d.tdurum)}</dd>
+ <dt>Teslim</dt><dd>${fmt(d.teslim)} · ${esc(d.oncelik)}</dd><dt>Montaj</dt><dd>${d.montaj?'Gerekli':'Gerekmiyor'}${d.vinc?' · vinç/iskele':''}</dd><dt>Not</dt><dd>${esc(d.not||'—')}</dd></dl>
+ <div class="sub">İş "Sipariş" aşamasında açılır ve ${esc(d.tur)} kontrol listesi otomatik eklenir.</div>`;
+}
+function wzRender(){
+ document.getElementById('veil').hidden=false;openId=null;
+ const last=wz.step===4;
+ document.getElementById('sheet').innerHTML=`<div class="sh"><div><span class="tag">Adım ${wz.step+1} / 5</span><h2>Yeni iş</h2></div><button class="x" type="button" data-close="1" aria-label="Kapat">×</button></div>
+ <div class="wzbar">${WZ.map((n,i)=>`<div class="${i<=wz.step?'on':''}">${n}</div>`).join('')}</div>
+ ${wz.err?`<div class="err" role="alert">${esc(wz.err)}</div>`:''}
+ <div class="box">${wzBody()}</div>
+ <div class="wzn">${wz.step>0?'<button class="btn ghost" type="button" data-wz="back">Geri</button>':'<span></span>'}<button class="btn" type="button" data-wz="${last?'create':'next'}">${last?'İşi oluştur':'İleri'}</button></div>`;
+}
+function wzCheck(){
+ const d=wz.d,sp=wz.step;
+ if(sp===0&&!d.musteri.trim())return 'Müşteri adını yaz.';
+ if(sp===1){if(!d.is.trim())return 'İş adını yaz.';if(!(+d.adet>=1))return 'Adet en az 1 olmalı.'}
+ if(sp===2&&!d.teklifYok&&!d.kalem.some(k=>k.t.trim()&&+k.f>0))return 'En az bir kalem için açıklama ve fiyat gir ya da teklifi atla.';
+ if(sp===3){if(!d.teslim)return 'Teslim tarihini seç.';if(d.teslim<today())return 'Teslim tarihi geçmişte olamaz.'}
+ return '';
+}
+function wzAct(k,el){
+ if(k==='add'){wz.d.kalem.push({t:'',n:1,f:''});wzRender();return}
+ if(k==='del'){wz.d.kalem.splice(+el.dataset.i,1);if(!wz.d.kalem.length)wz.d.kalem.push({t:'',n:1,f:''});wzRender();return}
+ if(k==='back'){wz.err='';wz.step=Math.max(0,wz.step-1);wzRender();return}
+ const e=wzCheck();if(e){wz.err=e;wzRender();return}
+ wz.err='';
+ if(k==='next'){wz.step++;wzRender();return}
+ if(k==='create'){
+  const d=wz.d,id=Math.max(0,...jobs.map(j=>j.id))+1,t=wzTot();
+  const j=mk(id,d.musteri.trim(),d.tur,d.is.trim(),d.adres.trim()||'—',d.olcu.trim()||'—',+d.adet||1,d.teslim,0,'',0,d.not.trim());
+  j.yetkili=d.yetkili.trim();j.telefon=d.telefon.trim();j.oncelik=d.oncelik;j.montaj=d.montaj;j.vinc=d.vinc;
+  j.teklif=d.teklifYok?null:{kalem:d.kalem.filter(k=>k.t.trim()).map(k=>({t:k.t.trim(),n:+k.n||1,f:+k.f||0})),durum:d.tdurum,toplam:t.t,genel:t.g};
+  j.log=[{t:now(),a:'İş açıldı (Sipariş)'+(j.teklif?'; teklif '+j.teklif.durum.toLowerCase():'')}];
+  jobs.push(j);save();wz=null;tab='pano';render();openSheet(id);
+ }
+}
+function wzInput(t){
+ if(!wz)return false;const d=wz.d,id=t.id;
+ if(t.dataset.k!==undefined){const r=d.kalem[+t.dataset.i];if(r){r[t.dataset.k]=t.value;const x=wzTot();for(const [i,v] of [['t_a',x.t],['t_k',x.k],['t_g',x.g]]){const el=document.getElementById(i);if(el)el.textContent=tl(v)}}return true}
+ const map={w_musteri:'musteri',w_yetkili:'yetkili',w_telefon:'telefon',w_is:'is',w_tur:'tur',w_adet:'adet',w_olcu:'olcu',w_adres:'adres',w_td:'tdurum',w_teslim:'teslim',w_onc:'oncelik',w_not:'not'};
+ if(map[id]){d[map[id]]=t.value;
+  if(id==='w_musteri'){const m=jobs.slice().reverse().find(j=>j.musteri===t.value);if(m){const y=document.getElementById('w_yetkili'),p=document.getElementById('w_telefon');if(y&&!y.value&&m.yetkili){y.value=m.yetkili;d.yetkili=m.yetkili}if(p&&!p.value&&m.telefon){p.value=m.telefon;d.telefon=m.telefon}}}
+  return true}
+ if(id==='w_tyok'){d.teklifYok=t.checked;wzRender();return true}
+ if(id==='w_mon'){d.montaj=t.checked;return true}
+ if(id==='w_vinc'){d.vinc=t.checked;return true}
+ return false;
 }
 document.addEventListener('click',e=>{
  const t=e.target;
  if(t.id==='veil'){closeSheet();return}
  if(t.closest('[data-close]')){closeSheet();return}
  const tb=t.closest('[data-tab]');if(tb){tab=tb.dataset.tab;render();return}
- if(t.closest('[data-new]')){newForm();return}
+ if(t.closest('[data-new]')){wzNew();wzRender();return}
+ const w=t.closest('[data-wz]');if(w){wzAct(w.dataset.wz,w);return}
  const o=t.closest('[data-open]');if(o){openSheet(+o.dataset.open);return}
  const a=t.closest('[data-act]');if(!a||!openId)return;
  const j=find(openId);if(!j)return;
@@ -233,18 +318,12 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
  const t=e.target;
+ if(wzInput(t))return;
  if(t.dataset.chk!==undefined&&openId){const j=find(openId);j.check[+t.dataset.chk].ok=t.checked;log(j,(t.checked?'Tamamlandı: ':'Geri alındı: ')+j.check[+t.dataset.chk].t);save();render();return}
  if(t.id==='nt'&&openId){const j=find(openId);j.not=t.value;log(j,'Not güncellendi');save();return}
  if(t.type==='file'&&t.files[0]&&openId){const id=openId,rd=new FileReader();rd.onload=()=>{if(t.dataset.up==='photo'){(photos[id]=photos[id]||[]).push(rd.result);log(find(id),'Montaj fotoğrafı eklendi')}else{mockups[id]=rd.result;log(find(id),'Mockup eklendi')}save();render()};rd.readAsDataURL(t.files[0])}
 });
-document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value.trim();document.getElementById('view').innerHTML=viewHtml()}});
-document.addEventListener('submit',e=>{
- if(e.target.id!=='nf')return;e.preventDefault();
- const v=i=>document.getElementById(i).value.trim();
- const id=Math.max(0,...jobs.map(j=>j.id))+1,tur=v('n_t');
- const j=mk(id,v('n_m'),tur,v('n_i'),v('n_a')||'—',v('n_o')||'—',+v('n_n')||1,v('n_d'),0,'',0);
- j.log=[{t:now(),a:'İş açıldı (Sipariş)'}];jobs.push(j);save();tab='pano';render();openSheet(id);
-});
+document.addEventListener('input',e=>{if(wzInput(e.target))return;if(e.target.id==='q'){q=e.target.value.trim();document.getElementById('view').innerHTML=viewHtml()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 render();
 </script>
